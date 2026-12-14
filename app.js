@@ -266,4 +266,24 @@ function route(){
   if(pg.after)pg.after();afterCal();
   if(q.get('to')==='enquiry-form'){setTimeout(()=>document.getElementById('enquiry-form')?.scrollIntoView({behavior:'smooth'}),50)}else window.scrollTo(0,0);
 }
+
+/* ---------- Meta Pixel (client ID) + cookie consent: pixel loads only after Accept ---------- */
+const PIXEL_ID='1212838718144944';
+let pixelOn=false;
+function loadPixel(){
+  if(pixelOn)return;pixelOn=true;
+  !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
+  fbq('init',PIXEL_ID);fbq('track','PageView');trackLead();
+}
+function trackLead(){if(pixelOn&&location.hash.indexOf('/thank-you/')>-1)fbq('track','Lead');}
+window.addEventListener('hashchange',()=>{if(pixelOn){fbq('track','PageView');trackLead();}});
+function consent(){try{return localStorage.getItem('pgs_cookies')}catch(e){return null}}
+function setConsent(v){try{localStorage.setItem('pgs_cookies',v)}catch(e){}}
+if(consent()==='accept')loadPixel();
+else if(!consent()){
+  const b=document.createElement('div');b.id='cookiebar';b.setAttribute('role','dialog');b.setAttribute('aria-label','Cookie consent');
+  b.innerHTML='<p>We use cookies to understand how people use our site and improve it. You can accept or reject them.</p><div><button type="button" class="btn out" data-c="reject">Reject</button><button type="button" class="btn out" data-c="accept">Accept</button></div>';
+  b.onclick=e=>{const c=e.target.dataset&&e.target.dataset.c;if(!c)return;setConsent(c);b.remove();if(c==='accept')loadPixel();};
+  document.body.appendChild(b);
+}
 window.addEventListener('hashchange',route);route();
